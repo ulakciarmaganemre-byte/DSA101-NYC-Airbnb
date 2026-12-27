@@ -71,12 +71,12 @@ def setup_style() -> None:
         "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7,
         "axes.spines.top": False, "axes.spines.right": False,
         "axes.edgecolor": "#555555", "axes.linewidth": 0.6,
-        "pdf.fonttype": 42, "savefig.dpi": 300, "savefig.bbox": "tight",
+        "pdf.fonttype": 42, "savefig.dpi": 300, "savefig.bbox": "tight", "svg.hashsalt": "42",
     })
 
 
 def save(fig, name: str) -> None:
-    fig.savefig(FIGURES / f"{name}.pdf")
+    fig.savefig(FIGURES / f"{name}.pdf", metadata={"CreationDate": None})
     fig.savefig(FIGURES / f"{name}.png", dpi=200)
     plt.close(fig)
 
@@ -108,11 +108,11 @@ def load_and_clean(res: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
 def descriptive(clean: pd.DataFrame, res: dict) -> None:
     med = clean.pivot_table(index="neighbourhood_group", columns="room_type",
                             values="price", aggfunc="median").loc[BOROUGHS, ROOMS]
-    med.to_csv(RESULTS / "median_price_borough_room.csv")
+    med.to_csv(RESULTS / "median_price_borough_room.csv", float_format="%.8f")
     res["median_by_borough"] = clean.groupby("neighbourhood_group")["price"].median().loc[BOROUGHS].to_dict()
     res["median_by_room"] = clean.groupby("room_type")["price"].median().loc[ROOMS].to_dict()
     mix = pd.crosstab(clean["neighbourhood_group"], clean["room_type"], normalize="index").loc[BOROUGHS, ROOMS]
-    mix.to_csv(RESULTS / "room_type_mix.csv")
+    mix.to_csv(RESULTS / "room_type_mix.csv", float_format="%.8f")
     res["share_entire_manhattan"] = float(mix.loc["Manhattan", "Entire home/apt"])
     res["share_entire_bronx"] = float(mix.loc["Bronx", "Entire home/apt"])
     share = clean["neighbourhood_group"].value_counts(normalize=True)
@@ -154,7 +154,7 @@ def descriptive(clean: pd.DataFrame, res: dict) -> None:
             rows.append({"group": col, "level": lvl, "listings": int(r["count"]),
                          "share": r["count"] / len(clean), "median_price": r["median"]})
     res["descriptive_table"] = rows
-    pd.DataFrame(rows).to_csv(RESULTS / "descriptive.csv", index=False)
+    pd.DataFrame(rows).to_csv(RESULTS / "descriptive.csv", index=False, float_format="%.8f")
 
 
 def variance_tests(clean: pd.DataFrame, res: dict) -> None:
@@ -195,7 +195,7 @@ def variance_tests(clean: pd.DataFrame, res: dict) -> None:
     }
     rob = pd.DataFrame({k: {"rows": len(d), "r2_room": r_squared(d, "room_type"),
                             "r2_borough": r_squared(d, "neighbourhood_group")} for k, d in versions.items()}).T
-    rob.to_csv(RESULTS / "robustness.csv")
+    rob.to_csv(RESULTS / "robustness.csv", float_format="%.8f")
     res["robustness"] = rob.round(4).to_dict(orient="index")
 
 
@@ -232,7 +232,7 @@ def regression(clean: pd.DataFrame, res: dict) -> None:
     out = pd.DataFrame({"coef": coef, "se": se, "pct": np.exp(coef) - 1,
                         "pct_low": np.exp(coef - 1.96 * se) - 1, "pct_high": np.exp(coef + 1.96 * se) - 1},
                        index=design.columns)
-    out.to_csv(RESULTS / "regression.csv")
+    out.to_csv(RESULTS / "regression.csv", float_format="%.8f")
     res["regression"] = out.drop(index="intercept").round(4).to_dict(orient="index")
     res["reg_r2"] = float(1 - resid @ resid / ((y - y.mean()) ** 2).sum())
 
@@ -277,7 +277,7 @@ def models(clean: pd.DataFrame, res: dict) -> None:
         "Random forest: all inputs": rf.predict(Xte[full_cols]),
     }
     table = pd.DataFrame({k: {"test_r2": r2_score(yte, p), "typical_error_usd": err(p)} for k, p in preds.items()}).T
-    table.to_csv(RESULTS / "models.csv")
+    table.to_csv(RESULTS / "models.csv", float_format="%.8f")
     res["models"] = table.round(4).to_dict(orient="index")
 
     # explainable AI: permutation importance (grouped) and drop-column importance
@@ -304,7 +304,7 @@ def models(clean: pd.DataFrame, res: dict) -> None:
     res["perm_importance"], res["drop_importance"] = perm, drop
     pd.DataFrame({"permutation_mean": {k: v["mean"] for k, v in perm.items()},
                   "permutation_sd": {k: v["sd"] for k, v in perm.items()},
-                  "drop_column": drop}).to_csv(RESULTS / "importance.csv")
+                  "drop_column": drop}).to_csv(RESULTS / "importance.csv", float_format="%.8f")
 
     # Figure 2: model comparison
     fig, ax = plt.subplots(figsize=(3.45, 2.15))
@@ -436,7 +436,8 @@ def main() -> None:
     regression(clean, res)
     models(clean, res)
     write_macros(res)
-    (RESULTS / "results.json").write_text(json.dumps(res, indent=2, default=float), encoding="utf-8")
+    rounded = json.loads(json.dumps(res, default=float), parse_float=lambda x: round(float(x), 8))
+    (RESULTS / "results.json").write_text(json.dumps(rounded, indent=2), encoding="utf-8")
     print(f"Rows: {res['rows_raw']:,} raw -> {res['rows_clean']:,} clean")
     print(f"R2 room type {res['r2_room']:.3f} | R2 borough {res['r2_borough']:.3f} | "
           f"difference {res['r2_diff']:.3f} [{res['r2_diff_ci_low']:.3f}, {res['r2_diff_ci_high']:.3f}]")

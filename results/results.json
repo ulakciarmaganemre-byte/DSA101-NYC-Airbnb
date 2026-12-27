@@ -6,15 +6,15 @@
   "missing_reviews_per_month": 10052,
   "price_max_raw": 10000,
   "price_p995_raw": 1000.0,
-  "skew_raw": 19.118938995046033,
+  "skew_raw": 19.118939,
   "removed_zero": 11,
   "rows_after_zero": 48884,
   "removed_over_1000": 239,
   "rows_clean": 48645,
   "median_price": 105.0,
-  "mean_price": 141.31178949532327,
-  "skew_clean": 2.943630755854893,
-  "skew_log": 0.3105582672836345,
+  "mean_price": 141.3117895,
+  "skew_clean": 2.94363076,
+  "skew_log": 0.31055827,
   "median_by_borough": {
     "Manhattan": 149.0,
     "Brooklyn": 90.0,
@@ -27,89 +27,89 @@
     "Private room": 70.0,
     "Shared room": 45.0
   },
-  "share_entire_manhattan": 0.6074553239017125,
-  "share_entire_bronx": 0.3480257116620753,
-  "share_listings_manhattan_brooklyn": 0.8537156953438174,
-  "entire_private_ratio_min": 1.8691588785046729,
-  "entire_private_ratio_max": 2.230769230769231,
+  "share_entire_manhattan": 0.60745532,
+  "share_entire_bronx": 0.34802571,
+  "share_listings_manhattan_brooklyn": 0.8537157,
+  "entire_private_ratio_min": 1.86915888,
+  "entire_private_ratio_max": 2.23076923,
   "descriptive_table": [
     {
       "group": "neighbourhood_group",
       "level": "Manhattan",
       "listings": 21488,
-      "share": 0.4417309075958475,
+      "share": 0.44173091,
       "median_price": 149.0
     },
     {
       "group": "neighbourhood_group",
       "level": "Brooklyn",
       "listings": 20041,
-      "share": 0.41198478774797,
+      "share": 0.41198479,
       "median_price": 90.0
     },
     {
       "group": "neighbourhood_group",
       "level": "Queens",
       "listings": 5656,
-      "share": 0.11627094254291294,
+      "share": 0.11627094,
       "median_price": 75.0
     },
     {
       "group": "neighbourhood_group",
       "level": "Staten Island",
       "listings": 371,
-      "share": 0.007626683112344537,
+      "share": 0.00762668,
       "median_price": 75.0
     },
     {
       "group": "neighbourhood_group",
       "level": "Bronx",
       "listings": 1089,
-      "share": 0.02238667900092507,
+      "share": 0.02238668,
       "median_price": 65.0
     },
     {
       "group": "room_type",
       "level": "Entire home/apt",
       "listings": 25216,
-      "share": 0.5183677664713743,
+      "share": 0.51836777,
       "median_price": 160.0
     },
     {
       "group": "room_type",
       "level": "Private room",
       "listings": 22273,
-      "share": 0.45786822900606433,
+      "share": 0.45786823,
       "median_price": 70.0
     },
     {
       "group": "room_type",
       "level": "Shared room",
       "listings": 1156,
-      "share": 0.023764004522561416,
+      "share": 0.023764,
       "median_price": 45.0
     }
   ],
-  "r2_room": 0.40946852869442824,
-  "r2_borough": 0.13663324150142367,
-  "r2_neighbourhood": 0.2874399965881488,
+  "r2_room": 0.40946853,
+  "r2_borough": 0.13663324,
+  "r2_neighbourhood": 0.28744,
   "n_neighbourhoods": 221,
-  "perm_max_null_r2": 0.00046363007957608463,
-  "perm_p_value_upper": 0.000999000999000999,
-  "r2_diff": 0.27283528719300454,
-  "r2_diff_ci_low": 0.26372722166066426,
-  "r2_diff_ci_high": 0.28148918144304774,
+  "perm_max_null_r2": 0.00046363,
+  "perm_p_value_upper": 0.000999,
+  "r2_diff": 0.27283529,
+  "r2_diff_ci_low": 0.26372722,
+  "r2_diff_ci_high": 0.28148918,
   "within_room_borough_r2": {
-    "Entire home/apt": 0.10767461646723045,
-    "Private room": 0.13651324618068694,
-    "Shared room": 0.16958060432192684
+    "Entire home/apt": 0.10767462,
+    "Private room": 0.13651325,
+    "Shared room": 0.1695806
   },
   "within_borough_room_r2": {
-    "Bronx": 0.3299368435690867,
-    "Brooklyn": 0.4592355579093563,
-    "Manhattan": 0.3516943097021221,
-    "Queens": 0.3909734348976991,
-    "Staten Island": 0.3456727229962421
+    "Bronx": 0.32993684,
+    "Brooklyn": 0.45923556,
+    "Manhattan": 0.35169431,
+    "Queens": 0.39097343,
+    "Staten Island": 0.34567272
   },
   "robustness": {
     "No price cap": {
@@ -182,16 +182,16 @@
       "pct_high": 0.0674
     }
   },
-  "reg_r2": 0.48017808013022045,
+  "reg_r2": 0.48017808,
   "n_train": 38916,
   "n_test": 9729,
   "knn_k": 80,
   "knn_cv": {
-    "10": 0.5388438983010042,
-    "20": 0.5554967711057257,
-    "40": 0.5613417785553217,
-    "80": 0.5617174275111296,
-    "160": 0.5553784313358149
+    "10": 0.5388439,
+    "20": 0.55549677,
+    "40": 0.56134178,
+    "80": 0.56171743,
+    "160": 0.55537843
   },
   "models": {
     "Baseline (training median)": {
@@ -225,25 +225,25 @@
   },
   "perm_importance": {
     "Room type": {
-      "mean": 0.5762544790430361,
-      "sd": 0.006727809244410128
+      "mean": 0.57625448,
+      "sd": 0.00672781
     },
     "All location": {
-      "mean": 0.36357969257473777,
-      "sd": 0.006422363214829597
+      "mean": 0.36357969,
+      "sd": 0.00642236
     },
     "Exact lat/long": {
-      "mean": 0.3135616953360586,
-      "sd": 0.004403385107142254
+      "mean": 0.3135617,
+      "sd": 0.00440339
     },
     "Borough only": {
-      "mean": 0.04080561941801729,
-      "sd": 0.0013357460451316196
+      "mean": 0.04080562,
+      "sd": 0.00133575
     }
   },
   "drop_importance": {
-    "Room type": 0.25592448781684585,
-    "All location": 0.16100690195269096,
-    "Borough only": 0.0002585976977839133
+    "Room type": 0.25592449,
+    "All location": 0.1610069,
+    "Borough only": 0.0002586
   }
 }

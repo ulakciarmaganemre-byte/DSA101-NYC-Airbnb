@@ -1,8 +1,8 @@
 ,test_r2,typical_error_usd
-Baseline (training median),-0.006700875184741939,45.0
-Linear: borough,0.13842416176166183,45.1551259162744
-Linear: room type,0.41224111140909614,31.33352534536462
-Linear: room type + borough,0.4832428822815352,28.39537184874436
-Linear: room type + neighbourhood,0.5525633251820489,26.189569004209787
-k-NN: room type + lat/long,0.5698711048145031,25.579155814559897
-Random forest: all inputs,0.573242798151446,25.59474238434433
+Baseline (training median),-0.00670088,45.00000000
+Linear: borough,0.13842416,45.15512592
+Linear: room type,0.41224111,31.33352535
+Linear: room type + borough,0.48324288,28.39537185
+Linear: room type + neighbourhood,0.55256333,26.18956900
+k-NN: room type + lat/long,0.56987110,25.57915581
+Random forest: all inputs,0.57324280,25.59474238
