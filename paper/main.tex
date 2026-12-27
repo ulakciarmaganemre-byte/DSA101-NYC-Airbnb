@@ -1,0 +1,256 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../figures/}}
+\input{numbers.tex}
+\makeatletter\let\tabinput\@@input\makeatother
+\newcommand{\Rtwo}{$R^2$}
+\newcommand{\repo}{\url{https://github.com/ulakciarmaganemre-byte/dsa101-nyc-airbnb}}
+
+\begin{document}
+
+\title{Room Type or Location? Explaining Nightly Airbnb Prices in New York City}
+
+\author{
+\IEEEauthorblockN{Armağan Emre Ulakçı}
+\IEEEauthorblockA{\textit{Data Science and Analytics} \\
+\textit{Gebze Technical University}\\
+Kocaeli, Türkiye \\
+250221021003}
+\and
+\IEEEauthorblockN{Arda Ateş}
+\IEEEauthorblockA{\textit{Data Science and Analytics} \\
+\textit{Gebze Technical University}\\
+Kocaeli, Türkiye \\
+250221021004}
+\and
+\IEEEauthorblockN{Osman Said Oy}
+\IEEEauthorblockA{\textit{Data Science and Analytics} \\
+\textit{Gebze Technical University}\\
+Kocaeli, Türkiye \\
+250221021029}
+}
+
+\maketitle
+
+\begin{abstract}
+Location is usually named as the main driver of short-term rental prices. We test this for New York City using \RowsRaw{} Airbnb listings from 2019. Our claim (H1) was that the borough explains more of the variation in nightly price than the room type. The data does not support H1. After removing \RemovedZero{} zero prices and \RemovedOver{} prices above \$1,000, room type explains \PctRoom\% of the variance of log price and the borough \PctBorough\%; the difference of \RtwoDiff{} has a 95\% bootstrap interval of [\RtwoDiffLo, \RtwoDiffHi]. Holding the other factor fixed, an entire home costs about \RegEntire\% more than a private room, while Manhattan costs about \RegMan\% more than the Bronx. On a held-out test set, a random forest and a $k$-nearest-neighbour model reach a test \Rtwo{} of \RRf{} and a typical error of \$\ERf, against \$\EBase{} for always guessing the median. Two explainable-AI checks show that location does matter, but at street level, not as a borough label. All numbers and figures are reproduced by one script in our public repository.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Airbnb, hedonic pricing, variance decomposition, permutation test, bootstrap, random forest, permutation importance
+\end{IEEEkeywords}
+
+\section{Introduction}
+A guest searching for a room in New York sees prices from \$20 to several thousand dollars a night. Hosts, guests and city planners all want to know what drives that spread. A common belief is that ``it is all about location'': Manhattan is expensive, the outer boroughs are cheap. A second, simpler explanation is the type of space being rented: a whole apartment, a private room in a shared home, or a shared room.
+
+We ask one question: \emph{which of these two factors, the borough or the room type, explains more of the nightly price?} Our hypothesis before looking at the results (H1) was that the borough explains more. We chose this question because both factors are visible to every guest, both are categorical, and their effects can be compared on the same scale with the share of explained variance (\Rtwo).
+
+Our contributions are:
+\begin{itemize}
+\item a cleaned and documented version of the public 2019 New York Airbnb dataset, with every cleaning step counted;
+\item a direct comparison of the two factors with a permutation test, a bootstrap interval and robustness checks;
+\item a predictive check on held-out data with linear, $k$-NN and random forest models, and two explainable-AI analyses of the best model;
+\item a public repository in which one command reproduces every number, table and figure in this paper.
+\end{itemize}
+
+\section{Related Work}
+Hedonic pricing models treat the price of a product as the sum of the values of its features \cite{rosen1974}. They are the standard tool for housing and hotel prices and have been applied to Airbnb. Wang and Nicolau \cite{wang2017} studied listings from 33 cities and found that host attributes, site and property attributes, amenities, rental rules and the number of reviews all relate to price. Gibbs et al.\ \cite{gibbs2018} fitted a hedonic model to Canadian Airbnb listings and found that physical characteristics and location both matter. These studies use many variables at once. Our work is narrower: we compare only two easily observed factors in one city and ask which one carries more information about price, and we add a prediction test and model explanations.
+
+\section{Data}
+We use the Kaggle dataset ``New York City Airbnb Open Data'' \cite{kaggle2019}, released under the CC0 licence and originally scraped by Inside Airbnb \cite{insideairbnb}. It holds \RowsRaw{} listings and \ColsRaw{} columns, including the nightly price in US dollars, the borough (called \texttt{neighbourhood\_group}), one of \NNeigh{} neighbourhoods, the latitude and longitude, the room type, minimum nights, review counts and the number of days the listing is available in a year.
+
+Table~\ref{tab:desc} shows how the clean listings are spread over the five boroughs and the three room types. Two features of the data matter for our question. First, the groups are very unequal in size: Manhattan and Brooklyn hold \ShareManBk\% of all listings, and shared rooms are only 2\%. Second, the median price differs more between room types (\$45 to \$160) than between boroughs (\$65 to \$149).
+
+\begin{table}[t]
+\caption{Listings and median nightly price per borough and room type (clean data)}
+\label{tab:desc}
+\centering
+\begin{tabular}{lrrr}
+\toprule
+Group & Listings & Share & Median price \\
+\midrule
+\tabinput table_descriptive.tex 
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cleaning}
+There are no duplicate listing IDs. We made three choices, each logged in the code:
+\begin{enumerate}
+\item \textbf{Zero prices.} \RemovedZero{} listings have a price of \$0, which is not a real nightly price. We removed them (\RowsAfterZero{} rows left).
+\item \textbf{Extreme prices.} The maximum price is \$\PriceMax{}. We removed the \RemovedOver{} listings above \$1,000, which is roughly the 99.5th percentile. \RowsClean{} listings remain. Section~\ref{sec:robust} shows that our conclusion does not depend on this cut-off.
+\item \textbf{Missing values.} \texttt{reviews\_per\_month} is empty for \MissingReviews{} listings that have no reviews; we set it to 0. It is not used in the main analysis.
+\end{enumerate}
+
+\subsection{Target variable}
+Prices are strongly right-skewed (skewness \SkewRaw{} before cleaning). The median price is \$\MedianPrice{} while the mean is \$\MeanPrice{}. We therefore model the natural logarithm of price. Its skewness is \SkewLog{}, close to symmetric. On the log scale a difference between groups reads as a percentage difference in price, and a few very expensive listings no longer dominate the sums of squares in \eqref{eq:r2}. Fig.~\ref{fig:dist} shows both distributions.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig0_distribution.pdf}
+\caption{Distribution of nightly price before (left) and after (right) the log transform, clean data. The orange line marks the median.}
+\label{fig:dist}
+\end{figure}
+
+\section{Methods}
+\subsection{Share of explained variance}
+For one categorical factor $g$ with groups $j$, the share of the variance of log price $y$ it explains is
+\begin{equation}
+R^2_g = \frac{\sum_j n_j(\bar{y}_j-\bar{y})^2}{\sum_i (y_i-\bar{y})^2},
+\label{eq:r2}
+\end{equation}
+the between-group sum of squares divided by the total sum of squares. It equals the \Rtwo{} of a linear regression of $y$ on the factor alone, and lies between 0 and 1.
+
+\subsection{Testing and uncertainty}
+\textbf{Permutation test.} To check that the borough's \Rtwo{} is not a chance result, we shuffled the borough labels \NPerm{} times, recomputed \eqref{eq:r2} each time and compared the observed value with this null distribution.
+
+\textbf{Bootstrap.} To measure the uncertainty of the difference $R^2_{\text{room}}-R^2_{\text{borough}}$ we drew \NBoot{} bootstrap samples of listings with replacement \cite{efron1979} and report the 2.5th and 97.5th percentiles.
+
+\textbf{Within-group check.} Manhattan has more entire homes than the Bronx, so the two factors are related. We recomputed each factor's \Rtwo{} inside each level of the other factor.
+
+\subsection{Regression effects}
+We fitted the ordinary least squares model
+\begin{equation}
+\log(\text{price}) = \beta_0 + \beta_{\text{room}} + \beta_{\text{borough}} + \varepsilon,
+\end{equation}
+with private room and the Bronx as reference levels. A coefficient $\beta$ becomes a percentage price difference through $100(e^{\beta}-1)$, with 95\% intervals from the usual standard errors.
+
+\subsection{Prediction and explainable AI}
+We split the clean data once into \NTrain{} training and \NTest{} test listings (80/20, random seed 42) and compared:
+a baseline that always predicts the training median; linear regressions on one-hot encoded borough, room type, both, and room type plus neighbourhood; a $k$-NN regressor on room type and standardised latitude and longitude, with $k$ chosen by 5-fold cross-validation from $\{10,20,40,80,160\}$; and a random forest \cite{breiman2001} with 200 trees and at least 20 listings per leaf, using room type, borough, latitude and longitude. Models were built with scikit-learn \cite{pedregosa2011}. We report test \Rtwo{} on log price and the typical (median absolute) error in dollars after converting predictions back from the log scale.
+
+To explain the random forest we used two methods. \emph{Permutation importance} \cite{fisher2019} shuffles one group of inputs in the test set (10 times) and measures the drop in test \Rtwo; we shuffled latitude and longitude together, and borough with them for ``all location''. \emph{Drop-column importance} retrains the model without the input group and measures the drop. The second method shows how much information is unique to the group, because the model can fall back on other inputs.
+
+\section{Results}
+\subsection{What the data looks like}
+Fig.~\ref{fig:median} shows median prices by borough and room type. In every borough an entire home costs about \RatioLo--\RatioHi{} times as much as a private room. The gap between boroughs is smaller: Manhattan's prices for entire homes and private rooms are about 1.3--1.4 times Brooklyn's. The boroughs also differ in what they offer: \ShareEntireMan\% of Manhattan listings are entire homes against \ShareEntireBronx\% in the Bronx, and Manhattan and Brooklyn together hold \ShareManBk\% of all listings.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig1_median_price.pdf}
+\caption{Median nightly price by borough and room type (clean data, $n=\RowsClean$). Bars of the same colour differ less across boroughs than bars of different colours differ within one borough.}
+\label{fig:median}
+\end{figure}
+
+\subsection{Which factor explains more}
+Room type explains \RtwoRoom{} of the variance of log price; the borough explains \RtwoBorough. The difference is \RtwoDiff{} with a 95\% bootstrap interval of [\RtwoDiffLo, \RtwoDiffHi], which does not include zero. H1 is therefore not supported: room type explains about three times as much as the borough.
+
+The borough's effect is still real. In \NPerm{} label shuffles the largest \Rtwo{} was \PermMax{}, far below the observed \RtwoBorough{} ($p<0.001$). Fig.~\ref{fig:tests} shows the permutation null distribution and the bootstrap distribution of the difference.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_tests.pdf}
+\caption{Left: borough \Rtwo{} after shuffling the labels (grey) and the observed value (orange); note the log-like axis. Right: bootstrap distribution of the difference in \Rtwo{}, with the 95\% interval (dashed).}
+\label{fig:tests}
+\end{figure}
+
+Because Manhattan has many more entire homes than the Bronx, part of the borough effect could be a room-type effect in disguise, and the other way round. Table~\ref{tab:within} removes this overlap by measuring each factor inside each level of the other. Within each room type, the borough explains \WithinRoomLo--\WithinRoomHi\% of the variance; within each borough, room type explains \WithinBoroughLo--\WithinBoroughHi\%. The smallest room-type value is about twice the largest borough value, so the ranking holds in every subgroup and is not caused by the different room mix of the boroughs.
+
+\begin{table}[t]
+\caption{Share of variance of log price explained by one factor inside each level of the other factor}
+\label{tab:within}
+\centering
+\begin{tabular}{llr}
+\toprule
+Subset & Factor & \Rtwo \\
+\midrule
+\tabinput table_within.tex 
+\bottomrule
+\end{tabular}
+\end{table} For comparison, the \NNeigh{} neighbourhoods together explain \RtwoNeigh{}, more than the five boroughs but still less than the three room types.
+
+\subsection{Size of the effects}
+Table~\ref{tab:reg} shows the regression effects. With the borough held fixed, an entire home costs about \RegEntire\% more than a private room [\RegEntireLo, \RegEntireHi]. With the room type held fixed, a Manhattan listing costs about \RegMan\% more than a comparable Bronx listing [\RegManLo, \RegManHi]; Staten Island and the Bronx are almost the same. Together the two factors explain \RegRtwo{} of the variance.
+
+\begin{table}[t]
+\caption{Regression of log price on room type and borough: price difference against the reference level, with 95\% interval}
+\label{tab:reg}
+\centering
+\begin{tabular}{lrr}
+\toprule
+Term & Effect & 95\% interval \\
+\midrule
+\tabinput table_regression.tex 
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Robustness to cleaning choices}
+\label{sec:robust}
+Table~\ref{tab:robust} repeats the comparison under different cleaning rules: no price cap, a \$500 cap, only listings available at least one day a year (a proxy for active listings), and only listings with a minimum stay of at most 30 nights. Room type's \Rtwo{} stays between \RobRoomLo\% and \RobRoomHi\% and the borough's between \RobBorLo\% and \RobBorHi\%. The conclusion does not depend on our cleaning choices.
+
+\begin{table}[t]
+\caption{Robustness: share of variance of log price explained under different cleaning rules}
+\label{tab:robust}
+\centering
+\begin{tabular}{lrrr}
+\toprule
+Data version & Rows & Room & Borough \\
+\midrule
+\tabinput table_robustness.tex 
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Prediction on held-out listings}
+Table~\ref{tab:models} and Fig.~\ref{fig:models} show test results. Borough alone barely improves on the baseline in typical error (\$\ELinBor{} vs.\ \$\EBase{}), while room type alone cuts it to \$\ELinRoom. Adding finer location helps: room type plus neighbourhood reaches \RLinRN, and the two models that use exact coordinates, $k$-NN ($k=\KnnK$) and the random forest, reach \RKnn{} and \RRf{} with a typical error of about \$\ERf. Cross-validation chose $k=\KnnK$ for $k$-NN; smaller values fitted noise in individual listings and larger values blurred neighbourhood differences, but all tested values of $k$ gave similar scores. That two very different models, one based on nearest neighbours and one on decision trees, reach almost the same test \Rtwo{} suggests that \RRf{} is close to what these four inputs can explain. Even the best models leave more than 40\% of the variance unexplained; size, quality, reviews and season are not in our inputs.
+
+\begin{table}[t]
+\caption{Test-set performance (\NTest{} listings). Typical error is the median absolute error in dollars}
+\label{tab:models}
+\centering
+\begin{tabular}{lrr}
+\toprule
+Model & Test \Rtwo & Typical error \\
+\midrule
+\tabinput table_models.tex 
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig2_models.pdf}
+\caption{Test \Rtwo{} of log price for each model, with the typical error in dollars in brackets. Borough-only (orange) is close to the baseline; models with exact location (dark) do best.}
+\label{fig:models}
+\end{figure}
+
+\subsection{What the model relies on}
+Fig.~\ref{fig:imp} shows both importance measures for the random forest. Shuffling room type lowers test \Rtwo{} by \PermRoom; shuffling all location inputs lowers it by \PermLoc, of which latitude and longitude alone account for \PermLatLong; shuffling only the borough lowers it by \PermBor. Retraining without room type costs \DropRoom{} and without all location \DropLoc{}, but retraining without the borough costs \DropBor: once the model knows the coordinates, the borough label adds nothing. Location matters, but at the level of the street, not of the borough.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig3_importance.pdf}
+\caption{Importance of input groups for the random forest, measured as the drop in test \Rtwo. Left: shuffling the input. Right: retraining without it.}
+\label{fig:imp}
+\end{figure}
+
+\section{Discussion and Limitations}
+We expected the borough to win because Manhattan's high prices are well known. The data shows why this intuition misleads: the borough is a coarse label. For example, a shared room and an entire apartment in Manhattan get the same borough label but very different prices, while the room type separates them clearly. When location is measured precisely, with neighbourhoods or coordinates, it becomes much more useful (\Rtwo{} \RtwoNeigh{} for neighbourhoods alone, and a large part of the random forest's accuracy), but even then room type remains the single strongest input.
+
+Our results suggest that for a guest in New York the most important price decision is \emph{what} to rent, not \emph{which borough} to rent in. For a host, converting a private room into an entire home would matter more for price than the borough label. This agrees with hedonic studies in which physical characteristics carry much of the price \cite{gibbs2018}, and it adds that coarse location labels hide most of the location signal.
+
+The study has clear limits. (1) The data is one snapshot from 2019, before the pandemic and before New York's 2023 rules on short-term rentals, so today's market may differ. (2) Prices are asking prices set by hosts, not prices actually paid. (3) \Rtwo{} on log price measures association, not cause: we cannot say that moving a listing to Manhattan would raise its price by \RegMan\%. (4) We have no data on size, number of bedrooms, quality or amenities, which are likely part of the large unexplained variance. (5) Many listings may be inactive; our ``available at least one day'' check is only a proxy.
+
+\section{Conclusion}
+We tested whether the borough explains more of the nightly price of New York Airbnb listings than the room type. It does not. Room type explains about \PctRoom\% of the variance of log price and the borough about \PctBorough\%, a gap of \RtwoDiffLo--\RtwoDiffHi{} with 95\% confidence that holds across subgroups and cleaning rules. The borough effect is real but smaller, and on held-out data the borough label adds nothing once exact coordinates are known. A natural next step is to add listing size, reviews and later Inside Airbnb snapshots to see whether the ranking survives in the post-2023 market.
+
+\section*{Reproducibility, Author Contributions and AI Use}
+\textbf{Code.} All code is at \repo. Running \texttt{python src/analysis.py} (about 2 minutes on a laptop) rebuilds every number, table and figure in this paper from the included CC0 data file. The paper reads its numbers from a file generated by the script. Random seed: 42.
+
+\textbf{Contributions.} Armağan Emre Ulakçı: data cleaning, data checks and linear regression. Arda Ateş: Fig.~\ref{fig:median}, \Rtwo{} tests, robustness checks and $k$-NN. Osman Said Oy: random forest, permutation and drop-column importance. All authors reviewed the results and the paper.
+
+\textbf{AI use.} We used Claude (Anthropic) to draft most of the analysis code and a first version of this paper. The team ran the code, checked every number against its output and is responsible for the content. Details are in our AI log.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

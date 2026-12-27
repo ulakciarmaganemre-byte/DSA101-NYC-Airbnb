@@ -1,0 +1,9 @@
+group,level,listings,share,median_price
+neighbourhood_group,Manhattan,21488,0.4417309075958475,149.0
+neighbourhood_group,Brooklyn,20041,0.41198478774797,90.0
+neighbourhood_group,Queens,5656,0.11627094254291294,75.0
+neighbourhood_group,Staten Island,371,0.007626683112344537,75.0
+neighbourhood_group,Bronx,1089,0.02238667900092507,65.0
+room_type,Entire home/apt,25216,0.5183677664713743,160.0
+room_type,Private room,22273,0.45786822900606433,70.0
+room_type,Shared room,1156,0.023764004522561416,45.0
