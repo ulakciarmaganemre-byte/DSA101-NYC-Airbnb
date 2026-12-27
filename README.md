@@ -21,8 +21,8 @@ The paper is [`paper/Project 1.0_Final_Paper.pdf`](paper/Project%201.0_Final_Pap
 ## How to reproduce
 
 ```bash
-git clone https://github.com/ulakciarmaganemre-byte/dsa101-nyc-airbnb.git
-cd dsa101-nyc-airbnb
+git clone https://github.com/ulakciarmaganemre-byte/DSA101-NYC-Airbnb.git
+cd DSA101-NYC-Airbnb
 pip install -r requirements.txt
 python src/analysis.py          # about 1.5 minutes on a laptop
 ```
